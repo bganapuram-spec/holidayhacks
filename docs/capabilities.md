@@ -34,7 +34,7 @@ Tested live on `patchgate-test`, December 22:
 - Sending A's approved call again after its branch was deleted: held for a new approval. Nothing was published.
 - Gmail alert: sent, and Bhoomika confirmed it arrived.
 
-Still open: what a denial returns. Both requests above expired in Slack before they could be denied. Nothing was published.
+Tested live on December 23: after Deny was clicked, the audit log showed the request as `rejected` and no branch was created. The call itself still returns exit code 7 when it is sent, because the answer comes later.
 
 Setup lessons:
 
