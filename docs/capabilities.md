@@ -50,5 +50,5 @@ Setup lessons:
 - Tested: replies include token counts, including cached tokens, but no cost. We calculate cost from the published prices. Both test messages together come to about 0.001 credits.
 - Seen in response headers: model list limit 60. The first chat reply showed 24 requests remaining, so the chat limit is lower. The time window is not confirmed.
 - Seen in the account by Bhoomika: 1,250 credits, 1 credit = $1, no expiry, Free plan.
-- Not confirmed: that the balance drops and no charge appears. Too small to see yet; check after the first full agent run.
+- Seen in the account by Bhoomika on December 23, after the first agent runs: the balance dropped slightly.
 - Not found: what happens at zero balance, and training cutoffs. Until a cutoff is found, every bug is labelled "possibly seen".
