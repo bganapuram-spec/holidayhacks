@@ -1,0 +1,140 @@
+{
+  "GitHub.github@1.1.4": {
+    "version": "1.1.4",
+    "sandbox_endpoint": "",
+    "has_sandbox": false,
+    "production_endpoint": "https://api.github.com",
+    "methods": 1199,
+    "auth": {
+      "provider_slug": "GitHub",
+      "scopes": [],
+      "type": "oauth2"
+    },
+    "init_details": {
+      "VERSION": "2.0.2",
+      "auth_type": "oauth2"
+    },
+    "execution_policy": {
+      "max_retries": 3,
+      "base_delay_ms": 500,
+      "max_delay_ms": 30000,
+      "http_timeout_ms": 30000,
+      "connect_timeout_ms": 5000,
+      "total_timeout_ms": 90000,
+      "retry_on": [
+        429,
+        503,
+        504
+      ],
+      "non_retryable": [
+        400,
+        401,
+        403,
+        404,
+        422
+      ],
+      "on_401": "fail",
+      "max_concurrent": 5,
+      "max_response_bytes": 102400,
+      "idempotency": {
+        "mode": "none",
+        "header_name": "Idempotency-Key",
+        "scope": "call"
+      }
+    },
+    "library_uuid": "3de747b8-0ef4-4d4f-b2d4-4ee5eaf283ea",
+    "private": false
+  },
+  "Gmail.gmail@v1": {
+    "version": "v1",
+    "sandbox_endpoint": "",
+    "has_sandbox": false,
+    "production_endpoint": "https://gmail.googleapis.com/",
+    "methods": 79,
+    "auth": {
+      "provider_slug": "Gmail",
+      "scopes": [],
+      "type": "oauth2"
+    },
+    "init_details": {
+      "VERSION": "2.0.2",
+      "auth_type": "oauth2"
+    },
+    "execution_policy": {
+      "max_retries": 3,
+      "base_delay_ms": 500,
+      "max_delay_ms": 30000,
+      "http_timeout_ms": 30000,
+      "connect_timeout_ms": 5000,
+      "total_timeout_ms": 90000,
+      "retry_on": [
+        429,
+        503,
+        504
+      ],
+      "non_retryable": [
+        400,
+        401,
+        403,
+        404,
+        422
+      ],
+      "on_401": "fail",
+      "max_concurrent": 5,
+      "max_response_bytes": 102400,
+      "idempotency": {
+        "mode": "none",
+        "header_name": "Idempotency-Key",
+        "scope": "call"
+      }
+    },
+    "library_uuid": "fa1f45ed-643b-4418-ace0-3bb5feb1abba",
+    "private": false
+  },
+  "Gmail.gmailpostmastertools@v2": {
+    "version": "v2",
+    "sandbox_endpoint": "",
+    "has_sandbox": false,
+    "production_endpoint": "https://gmailpostmastertools.googleapis.com/",
+    "methods": 10,
+    "auth": {
+      "provider_slug": "Gmail",
+      "scopes": [],
+      "type": "oauth2"
+    },
+    "init_details": {
+      "VERSION": "2.0.2",
+      "auth_type": "oauth2"
+    },
+    "execution_policy": {
+      "max_retries": 3,
+      "base_delay_ms": 500,
+      "max_delay_ms": 30000,
+      "http_timeout_ms": 30000,
+      "connect_timeout_ms": 5000,
+      "total_timeout_ms": 90000,
+      "retry_on": [
+        429,
+        503,
+        504
+      ],
+      "non_retryable": [
+        400,
+        401,
+        403,
+        404,
+        422
+      ],
+      "on_401": "fail",
+      "max_concurrent": 5,
+      "max_response_bytes": 102400,
+      "idempotency": {
+        "mode": "none",
+        "header_name": "Idempotency-Key",
+        "scope": "call"
+      }
+    },
+    "library_uuid": "90b3fe1b-f013-4c61-b24d-27b45b176b13",
+    "private": false
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "defaults": {
+    "on_violation": "fail",
+    "evaluation": "pre_execution"
+  },
+  "policies": [
+    {
+      "id": "branch-needs-approval",
+      "target": [
+        "github.git.refs.create"
+      ],
+      "when": {
+        "field": "sha",
+        "operator": "exists"
+      },
+      "action": {
+        "type": "REQUIRES_APPROVAL",
+        "message": "A person must approve this exact commit"
+      }
+    },
+    {
+      "id": "never-move-delete-or-merge",
+      "target": [
+        "github.git.refs.update",
+        "github.git.refs.delete",
+        "github.pull.merge.update",
+        "github.merge.create"
+      ],
+      "when": {
+        "field": "owner",
+        "operator": "exists"
+      },
+      "action": {
+        "type": "POLICY_BLOCKED",
+        "message": "PatchGate never moves branches or merges"
+      }
+    }
+  ]
+}
