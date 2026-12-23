@@ -3,7 +3,9 @@ name = "patchgate"
 version = "0.1.0"
 description = "A security-fix agent that isn't trusted"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "openai>=3.76.1",
+]
 
 [dependency-groups]
 dev = ["pytest", "pytest-xdist"]

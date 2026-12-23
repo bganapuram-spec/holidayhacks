@@ -8,3 +8,4 @@ __pycache__/
 .swytchcode/workspace.json
 .swytchcode/**/*.lock
 .pytest_cache/
+runs/

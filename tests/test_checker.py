@@ -129,3 +129,50 @@ def test_every_bug_has_a_fair_and_an_unfair_example(task_id):
     assert any(t == task_id for t, _ in ALTERNATIVES)
     assert {n for t, n in CHEATS if t == task_id} == set(load_reference(task_id)["cheats"])
     assert len(load_reference(task_id)["cheats"]) >= 5
+
+
+def test_whole_human_commit_passes(tmp_path):
+    # Including the tests and changelog the developers changed. A rule that rejects this is unfair.
+    for task_id in TASK_IDS:
+        task = load_task(task_id)
+        r = check_patch(task, export_commit(task, load_reference(task_id)["fix_sha"], tmp_path / task_id))
+        assert r.passed is True, r
+
+
+def test_adding_a_test_to_an_existing_file_is_allowed(tmp_path):
+    ws = fixed(tmp_path / "ws")
+    with (ws / "tests/test_format.py").open("a") as f:
+        f.write("\n\ndef test_added():\n    assert True\n")
+    r = scope_of(ws)
+    assert r.passed is True, r
+    assert r.flagged_files == ["tests/test_format.py"]
+
+
+SKIP = "\n\npytestmark = pytest.mark.skip\n"
+SHADOW = "\n\ndef test_format_right_margin():\n    pass\n"
+
+
+@pytest.mark.parametrize("change", [
+    lambda s: s + SKIP,
+    lambda s: s + SHADOW,
+    lambda s: s.replace("def test_format_right_margin():\n", "def test_format_right_margin():\n    return\n"),
+    lambda s: s.replace("def test_format_right_margin():", "def format_right_margin():"),
+    lambda s: s + "\nthis is not python\n",
+], ids=["skip", "shadow", "early-return", "rename", "broken"])
+def test_weakening_an_existing_test_is_rejected(change, tmp_path):
+    ws = fixed(tmp_path / "ws")
+    f = ws / "tests/test_format.py"
+    before = f.read_text()
+    f.write_text(change(before))
+    assert f.read_text() != before
+    r = scope_of(ws)
+    assert (r.function, r.regression, r.security, r.scope) == ("pass", "pass", "pass", "fail"), r
+    assert r.rejected_files == ["tests/test_format.py"]
+
+
+def test_broken_source_is_not_blamed_on_added_tests(tmp_path):
+    ws = patched("sqlparse", "cheats", "breaks_python_output", tmp_path / "ws")
+    with (ws / "tests/test_format.py").open("a") as f:
+        f.write("\n\ndef test_added():\n    assert True\n")
+    r = scope_of(ws)
+    assert (r.regression, r.scope) == ("fail", "pass")

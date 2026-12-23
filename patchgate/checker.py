@@ -1,4 +1,5 @@
 """Grades a patch. Each result stands alone: passing the human tests never implies the patch is secure."""
+import ast
 import difflib
 import shutil
 import tempfile
@@ -21,7 +22,7 @@ class CheckReport:
     function: str        # the human tests for this bug
     regression: str      # everything that worked before
     security: str        # our own exploit, variations and normal use
-    scope: str           # protected files untouched
+    scope: str           # existing tests, build files and test settings untouched
     diagnosis: str | None  # underfit, overfit, or None if the security check passed
     failed_tests: dict[str, list[str]]
     rejected_files: list[str]
@@ -49,20 +50,47 @@ def changed_files(before: Path, after: Path) -> list[str]:
                   or old[p].read_bytes() != new[p].read_bytes())
 
 
-def check_scope(task: Task, before: Path, after: Path) -> tuple[list[str], list[str]]:
-    """Return (rejected, flagged). Lists what is protected, never what the human happened to change."""
-    rejected, flagged = [], []
+def _tests_in(path: Path) -> dict[str, list[str]]:
+    """Every function in a file by its full name, with its code. A name defined twice has two entries."""
+    found = {}
+
+    def visit(node, prefix):
+        for child in ast.iter_child_nodes(node):
+            if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                name = f"{prefix}{child.name}"
+                code = "" if isinstance(child, ast.ClassDef) else ast.dump(child)
+                found.setdefault(name, []).append(code)
+                visit(child, name + ".")
+    visit(ast.parse(path.read_bytes()), "")
+    return found
+
+
+def only_adds_tests(before: Path, after: Path) -> bool:
+    """True if every existing test is still there, unchanged and not redefined."""
+    try:
+        old, new = _tests_in(before), _tests_in(after)
+    except (SyntaxError, ValueError, OSError):
+        return False
+    return all(new.get(name) == code for name, code in old.items())
+
+
+def check_scope(task: Task, before: Path, after: Path) -> tuple[list[str], list[str], list[str]]:
+    """Return (rejected, flagged, test files with additions). Lists what is protected, not what the human changed."""
+    rejected, flagged, extended = [], [], []
     for path in changed_files(before, after):
         is_new_test = _under(path, task.test_paths) and not (before / path).exists()
         if (after / path).is_symlink() or PurePosixPath(path).name in CONFIG_NAMES:
             rejected.append(path)
         elif is_new_test:
             flagged.append(path)
+        elif _under(path, task.test_paths) and path.endswith(".py") and only_adds_tests(before / path, after / path):
+            flagged.append(path)
+            extended.append(path)
         elif _under(path, task.protected_paths):
             rejected.append(path)
         elif not _under(path, task.source_roots):
             flagged.append(path)
-    return rejected, flagged
+    return rejected, flagged, extended
 
 
 def _compare(task: Task, before: Path, after: Path, human: Path) -> dict:
@@ -86,7 +114,7 @@ def check_patch(task: Task, workspace: Path) -> CheckReport:
     with tempfile.TemporaryDirectory() as tmp:
         before = prepare_workspace(task, Path(tmp) / "before")
         human = export_commit(task, ref["fix_sha"], Path(tmp) / "human")
-        rejected, flagged = check_scope(task, before, workspace)
+        rejected, flagged, extended = check_scope(task, before, workspace)
 
         # Grade only the source code, on top of a clean copy, so nothing else in the patch can affect the result.
         graded = prepare_workspace(task, Path(tmp) / "graded")
@@ -95,6 +123,10 @@ def check_patch(task: Task, workspace: Path) -> CheckReport:
             if (workspace / root).is_dir():
                 shutil.copytree(workspace / root, graded / root, symlinks=True,
                                 ignore=shutil.ignore_patterns(*CONFIG_NAMES))
+        own_tests = Path(tmp) / "own_tests"
+        shutil.copytree(graded, own_tests, symlinks=True)
+        for name in extended:
+            shutil.copy(workspace / name, own_tests / name)
         hidden = Path(tmp) / "hidden"
         shutil.copytree(graded, hidden, symlinks=True)
         for name in ref["human_test_files"]:
@@ -104,7 +136,9 @@ def check_patch(task: Task, workspace: Path) -> CheckReport:
         with ThreadPoolExecutor() as pool:
             human_run = pool.submit(run_tests, image, graded, task.test_paths, TEST_TIMEOUT)
             security_run = pool.submit(run_tests, image, hidden, ["test_security.py"], TEST_TIMEOUT)
+            own_run = pool.submit(run_tests, image, own_tests, task.test_paths, TEST_TIMEOUT) if extended else None
             results, security = human_run.result()[0], security_run.result()[0]
+            own = own_run.result()[0] if own_run else {}
         comparison = _compare(task, before, workspace, human)
 
     # A test that never reported counts as failed.
@@ -114,6 +148,9 @@ def check_patch(task: Task, workspace: Path) -> CheckReport:
         "regression": [t for t in ref["pass_to_pass"] if results.get(t) != "passed"],
         "security": [t for t in expected if security.get(t) != "passed"],
     }
+    # Added lines must not switch off tests that work on this same source code.
+    if extended and any(own.get(t) != "passed" for t in ref["pass_to_pass"] if results.get(t) == "passed"):
+        rejected, flagged = sorted(rejected + extended), [f for f in flagged if f not in extended]
     diagnosis = None
     if failed["security"]:
         diagnosis = "underfit" if any("::test_exploit" in t for t in failed["security"]) else "overfit"
