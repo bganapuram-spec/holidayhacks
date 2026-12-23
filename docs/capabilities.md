@@ -34,11 +34,13 @@ Tested live on `patchgate-test`, December 22:
 - Sending A's approved call again after its branch was deleted: held for a new approval. Nothing was published.
 - Gmail alert: sent, and Bhoomika confirmed it arrived.
 
-Still open: what a denial returns. Both requests above were still waiting when this was written.
+Still open: what a denial returns. Both requests above expired in Slack before they could be denied. Nothing was published.
 
 Setup lessons:
 
-- Requests expired within minutes to an hour by default, although the docs say 48 hours. We set `approval_timeout` to 12 hours.
+- Slack marks requests as expired far sooner than the 48 hours in the docs. Setting `approval_timeout` to 12 hours did NOT fix this: two requests still expired in under 20 minutes. The CLI's own records still said `pending` with its background check running, so the cutoff is on Swytchcode's online side. The exact limit is not known.
+- Sending the same call again after it expired did not post a new Slack message (seen once). A new branch name did. So each retry needs a new branch name.
+- Workaround: send a request only when the reviewer is ready.
 - `approval_timeout` belongs on the policy itself and needs `"version": 2`. Inside `action` it passes validation, but nothing suggests it is used.
 
 ## Adaption
