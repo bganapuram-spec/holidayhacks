@@ -1,0 +1,10 @@
+{
+  "id": "sqlparse",
+  "repo_url": "https://github.com/andialbrecht/sqlparse.git",
+  "base_sha": "60cdc649726bf1bc4f1b336050560b336da715ec",
+  "python_version": "3.12",
+  "packages": ["pytest==8.4.2"],
+  "source_roots": ["sqlparse"],
+  "protected_paths": ["tests", "pyproject.toml", "uv.lock", "Makefile", ".github", ".pre-commit-hooks.yaml"],
+  "test_paths": ["tests"]
+}

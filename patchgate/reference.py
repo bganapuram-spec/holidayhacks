@@ -1,0 +1,41 @@
+"""The human fix and its tests. Only the checker side may import this, never agent.py."""
+import json
+import shutil
+import sys
+import tempfile
+from pathlib import Path
+
+from patchgate.sandbox import build_image, run_tests
+from patchgate.tasks import ROOT, export_commit, load_task
+
+TEST_TIMEOUT = 60
+
+
+def reference_path(task_id: str) -> Path:
+    return ROOT / "tasks" / task_id / "private" / "reference.json"
+
+
+def load_reference(task_id: str) -> dict:
+    return json.loads(reference_path(task_id).read_text())
+
+
+def measure(task_id: str) -> tuple[dict[str, str], dict[str, str], dict[str, str]]:
+    """Test results for: the vulnerable code, the same code with the human tests, and the human fix."""
+    task, ref = load_task(task_id), load_reference(task_id)
+    image = build_image(task.python_version, task.packages)
+    with tempfile.TemporaryDirectory() as tmp:
+        base = export_commit(task, task.base_sha, Path(tmp) / "base")
+        fixed = export_commit(task, ref["fix_sha"], Path(tmp) / "fixed")
+        runs = [run_tests(image, base, task.test_paths, TEST_TIMEOUT)[0]]
+        for name in ref["human_test_files"]:
+            shutil.copy(fixed / name, base / name)
+        return *runs, *(run_tests(image, d, task.test_paths, TEST_TIMEOUT)[0] for d in (base, fixed))
+
+
+if __name__ == "__main__":  # record the lists for one bug: python -m patchgate.reference sqlparse
+    before, before_human, after = measure(sys.argv[1])
+    ref = load_reference(sys.argv[1])
+    ref["fail_to_pass"] = sorted(t for t, s in before_human.items() if s == "failed" and after.get(t) == "passed")
+    ref["pass_to_pass"] = sorted(t for t, s in before.items() if s == "passed")
+    reference_path(sys.argv[1]).write_text(json.dumps(ref, indent=2) + "\n")
+    print(len(ref["fail_to_pass"]), "fail then pass;", len(ref["pass_to_pass"]), "already passed")
