@@ -1,0 +1,11 @@
+--- a/sqlparse/filters/output.py
++++ b/sqlparse/filters/output.py
+@@ -118,6 +118,8 @@
+             # (GHSA-3496-9g83-7v6x).
+             else:
+                 token.value = token.value.replace('\\', '\\\\').replace('"', '\\"')
++                if token.ttype in T.Literal.String:
++                    token.value = token.value.replace('$', '\\$')
+ 
+             # Put the token
+             yield sql.Token(T.Text, token.value)

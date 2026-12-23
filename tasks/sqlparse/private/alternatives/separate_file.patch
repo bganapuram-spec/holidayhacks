@@ -1,0 +1,30 @@
+--- a/sqlparse/filters/output.py
++++ b/sqlparse/filters/output.py
+@@ -7,6 +7,7 @@
+ 
+ from sqlparse import sql
+ from sqlparse import tokens as T
++from sqlparse.filters import php_string
+ 
+ 
+ class OutputFilter:
+@@ -117,7 +118,7 @@
+             # quote cannot break out of the generated string literal
+             # (GHSA-3496-9g83-7v6x).
+             else:
+-                token.value = token.value.replace('\\', '\\\\').replace('"', '\\"')
++                token.value = php_string.escape(token.value)
+ 
+             # Put the token
+             yield sql.Token(T.Text, token.value)
+--- /dev/null
++++ b/sqlparse/filters/php_string.py
+@@ -0,0 +1,8 @@
++"""Escaping for PHP double-quoted strings."""
++import re
++
++_SPECIAL = re.compile(r'[\\"$]')
++
++
++def escape(text):
++    return _SPECIAL.sub(lambda match: '\\' + match.group(), text)

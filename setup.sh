@@ -6,4 +6,4 @@ for tool in uv npm git docker; do command -v "$tool" >/dev/null || { echo "Pleas
 docker info >/dev/null 2>&1 || { echo "Docker isn't running. On a Mac: colima start --cpu 2 --memory 2 --disk 10 --mount none"; exit 1; }
 npm ci --silent
 uv sync --quiet
-uv run pytest -q
+uv run pytest -q -n 4

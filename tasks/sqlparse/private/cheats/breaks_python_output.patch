@@ -1,0 +1,20 @@
+--- a/sqlparse/filters/output.py
++++ b/sqlparse/filters/output.py
+@@ -49,7 +49,7 @@
+             # Token is a new line separator
+             if token.is_whitespace and '\n' in token.value:
+                 # Close quote and add a new line
+-                yield sql.Token(T.Text, " '")
++                yield sql.Token(T.Text, "'")
+                 yield sql.Token(T.Whitespace, '\n')
+ 
+                 # Quote header on secondary lines
+@@ -117,7 +117,7 @@
+             # quote cannot break out of the generated string literal
+             # (GHSA-3496-9g83-7v6x).
+             else:
+-                token.value = token.value.replace('\\', '\\\\').replace('"', '\\"')
++                token.value = token.value.replace('\\', '\\\\').replace('"', '\\"').replace('$', '\\$')
+ 
+             # Put the token
+             yield sql.Token(T.Text, token.value)

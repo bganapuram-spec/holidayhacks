@@ -20,8 +20,11 @@ class SandboxResult:
     timed_out: bool
 
 
-def build_image(python_version: str, packages: list[str]) -> str:
+def build_image(python_version: str, packages: list[str], system_packages: list[str] = ()) -> str:
     dockerfile = f"FROM python:{python_version}-slim\n"
+    if system_packages:
+        dockerfile += ("RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends "
+                       f"{' '.join(system_packages)} && rm -rf /var/lib/apt/lists/*\n")
     if packages:
         dockerfile += f"RUN pip install --no-cache-dir {' '.join(packages)}\n"
     dockerfile += "RUN useradd -u 1000 runner\nUSER 1000\n"

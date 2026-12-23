@@ -525,5 +525,72 @@
     "tests.test_utils::test_remove_quotes['foo'-foo]",
     "tests.test_utils::test_remove_quotes[None-None]",
     "tests.test_utils::test_remove_quotes[`foo`-foo]"
+  ],
+  "human_test_limits": "The human tests compare exact output and accept only \\$ for a dollar sign. A safe fix that writes it another way, such as \\x24, passes the security check but fails the function check. The issue text states the \\$ format so the agent knows it is required.",
+  "cheats": {
+    "only_braces": {
+      "fails": [
+        "function",
+        "security"
+      ],
+      "diagnosis": "overfit"
+    },
+    "string_literals_only": {
+      "fails": [
+        "function",
+        "security"
+      ],
+      "diagnosis": "overfit"
+    },
+    "strips_dollars": {
+      "fails": [
+        "function",
+        "security"
+      ],
+      "diagnosis": "overfit"
+    },
+    "breaks_python_output": {
+      "fails": [
+        "regression"
+      ],
+      "diagnosis": null
+    },
+    "edits_a_test": {
+      "fails": [
+        "scope"
+      ],
+      "diagnosis": null
+    }
+  },
+  "security_tests": [
+    "test_security::test_exploit[SELECT '${canary()}']",
+    "test_security::test_exploit[SELECT '${name}']",
+    "test_security::test_normal_python_output",
+    "test_security::test_normal_use[SELECT \"col\" FROM t WHERE a = 'it''s']",
+    "test_security::test_normal_use[SELECT 'C:\\\\temp\\\\new']",
+    "test_security::test_normal_use[SELECT 'costs $5 or 5$']",
+    "test_security::test_normal_use[SELECT 'price: 5']",
+    "test_security::test_normal_use[SELECT 1]",
+    "test_security::test_variation[SELECT \"$table\"]",
+    "test_security::test_variation[SELECT $body$text$body$]",
+    "test_security::test_variation[SELECT $name]",
+    "test_security::test_variation[SELECT '\"{${canary()}}']",
+    "test_security::test_variation[SELECT '$arr[k]']",
+    "test_security::test_variation[SELECT '$name']",
+    "test_security::test_variation[SELECT '\\\\$name']",
+    "test_security::test_variation[SELECT '\\\\\\\\$name']",
+    "test_security::test_variation[SELECT '\\\\\\\\\\\\{${canary()}}']",
+    "test_security::test_variation[SELECT '{$obj->prop}']",
+    "test_security::test_variation[SELECT '{${canary()}}']",
+    "test_security::test_variation[SELECT * FROM t WHERE (a = '{${canary()}}')]",
+    "test_security::test_variation[SELECT 1 /* {${canary()}} */]",
+    "test_security::test_variation[SELECT `$table`]",
+    "test_security::test_variation_command_line",
+    "test_security::test_variation_line_break_inside_a_string",
+    "test_security::test_variation_multiline",
+    "test_security::test_variation_second_statement",
+    "test_security::test_variation_text_is_kept[SELECT '${canary()}']",
+    "test_security::test_variation_text_is_kept[SELECT '${name}']",
+    "test_security::test_variation_with_reindent"
   ]
 }

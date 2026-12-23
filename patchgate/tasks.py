@@ -16,6 +16,7 @@ class Task:
     base_sha: str
     python_version: str
     packages: list[str]
+    system_packages: list[str]
     source_roots: list[str]
     protected_paths: list[str]
     test_paths: list[str]
