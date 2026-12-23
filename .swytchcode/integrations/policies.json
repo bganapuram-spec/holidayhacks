@@ -1,4 +1,5 @@
 {
+  "version": 2,
   "defaults": {
     "on_violation": "fail",
     "evaluation": "pre_execution"
@@ -16,7 +17,8 @@
       "action": {
         "type": "REQUIRES_APPROVAL",
         "message": "A person must approve this exact commit"
-      }
+      },
+      "approval_timeout": "12h"
     },
     {
       "id": "never-move-delete-or-merge",

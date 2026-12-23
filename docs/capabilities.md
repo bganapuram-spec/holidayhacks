@@ -21,7 +21,25 @@ Tested with dry runs only, so nothing reached GitHub:
 
 Documented: approvals that can be reused are kept in `~/.swytchcode`. GitHub and Gmail have no sandbox, so every non-dry-run call is real.
 
-Not tested yet (needs connected accounts): whether a held call waits or must be sent again, whether approval of commit A covers commit B or a second use, what denial returns, a real commit without a branch, and a Gmail alert.
+Tested live on `patchgate-test`, December 22:
+
+- Two commits created through Swytchcode existed with no branch pointing to them.
+- With no approver set up, creating a branch was refused (exit code 6) and nothing was published.
+- With Slack set up, the call returns at once with exit code 7. A background process runs it after approval. It must not be sent again.
+- The Slack message shows the repo, the branch and the full commit ID.
+- Typing "approve" in the channel published nothing. Two unanswered requests expired and published nothing.
+- After Approve was clicked on commit A, the branch appeared at exactly commit A, and the log showed `approval_consumed`.
+- Moving that branch to commit B, and merging B into main: both blocked (exit code 6).
+- Asking for commit B under the branch name approved for A: held for a new approval. Nothing was published after Swytchcode's next background check.
+- Sending A's approved call again after its branch was deleted: held for a new approval. Nothing was published.
+- Gmail alert: sent, and Bhoomika confirmed it arrived.
+
+Still open: what a denial returns. Both requests above were still waiting when this was written.
+
+Setup lessons:
+
+- Requests expired within minutes to an hour by default, although the docs say 48 hours. We set `approval_timeout` to 12 hours.
+- `approval_timeout` belongs on the policy itself and needs `"version": 2`. Inside `action` it passes validation, but nothing suggests it is used.
 
 ## Adaption
 
