@@ -12,6 +12,7 @@ from email.message import EmailMessage
 from pathlib import Path
 
 from patchgate.checker import changed_files
+from patchgate.events import silent
 from patchgate.tasks import ROOT
 
 BLOCKED, HELD = 6, 7  # Swytchcode exit codes
@@ -54,6 +55,7 @@ class Gateway:
         self.repo, self.alert_to, self.execute, self.wait, self.poll = repo, alert_to, execute, wait, poll
         self.git_url = git_url or f"https://github.com/{repo}.git"
         self.blocks: list[tuple[str, str, str]] = []
+        self.emit = silent
 
     @classmethod
     def from_env(cls) -> "Gateway":
@@ -63,6 +65,15 @@ class Gateway:
         return cls(os.environ["PATCHGATE_REPO"], os.environ["PATCHGATE_ALERT_EMAIL"])
 
     def _call(self, tool: str, body: dict | None = None, **inputs) -> Result:
+        # Report the call, but never file contents or email text.
+        shown = {**inputs, **{k: v for k, v in (body or {}).items() if k in ("ref", "sha", "head", "base", "title", "parents")}}
+        self.emit("swytchcode", tool=tool, status="sent", args=shown)
+        result = self._execute(tool, body, **inputs)
+        self.emit("swytchcode", tool=tool, status=result.status, args=shown, request_id=result.request_id,
+                  detail=result.detail[-600:], returned_sha=result.data.get("sha", ""))
+        return result
+
+    def _execute(self, tool: str, body: dict | None = None, **inputs) -> Result:
         if not tool.startswith("gmail."):
             owner, name = self.repo.split("/")
             inputs = {"owner": owner, "repo": name, **inputs}

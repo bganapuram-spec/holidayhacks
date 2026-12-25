@@ -3,10 +3,12 @@ import ast
 import difflib
 import shutil
 import tempfile
+import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
+from patchgate.events import Emit, silent
 from patchgate.reference import load_reference
 from patchgate.sandbox import build_image, run_tests
 from patchgate.tasks import ROOT, Task, export_commit, prepare_workspace
@@ -108,7 +110,15 @@ def _compare(task: Task, before: Path, after: Path, human: Path) -> dict:
             "same_as_human": same}
 
 
-def check_patch(task: Task, workspace: Path) -> CheckReport:
+def check_patch(task: Task, workspace: Path, emit: Emit = silent) -> CheckReport:
+    def timed(name: str, *args) -> dict[str, str]:
+        start = time.time()
+        emit("sandbox", name=name, status="running")
+        results, box = run_tests(*args)
+        emit("sandbox", name=name, status="completed", seconds=round(time.time() - start, 1), timed_out=box.timed_out,
+             counts={s: list(results.values()).count(s) for s in ("passed", "failed", "skipped")})
+        return results
+
     ref = load_reference(task.id)
     image = build_image(task.python_version, task.packages, task.system_packages)
     with tempfile.TemporaryDirectory() as tmp:
@@ -134,11 +144,11 @@ def check_patch(task: Task, workspace: Path) -> CheckReport:
         shutil.copy(ROOT / "tasks" / task.id / "private" / "test_security.py", hidden / "test_security.py")
 
         with ThreadPoolExecutor() as pool:
-            human_run = pool.submit(run_tests, image, graded, task.test_paths, TEST_TIMEOUT)
-            security_run = pool.submit(run_tests, image, hidden, ["test_security.py"], TEST_TIMEOUT)
-            own_run = pool.submit(run_tests, image, own_tests, task.test_paths, TEST_TIMEOUT) if extended else None
-            results, security = human_run.result()[0], security_run.result()[0]
-            own = own_run.result()[0] if own_run else {}
+            human_run = pool.submit(timed, "project tests", image, graded, task.test_paths, TEST_TIMEOUT)
+            security_run = pool.submit(timed, "security tests", image, hidden, ["test_security.py"], TEST_TIMEOUT)
+            own_run = pool.submit(timed, "tests with additions", image, own_tests, task.test_paths, TEST_TIMEOUT) if extended else None
+            results, security = human_run.result(), security_run.result()
+            own = own_run.result() if own_run else {}
         comparison = _compare(task, before, workspace, human)
 
     # A test that never reported counts as failed.

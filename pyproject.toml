@@ -4,11 +4,17 @@ version = "0.1.0"
 description = "A security-fix agent that isn't trusted"
 requires-python = ">=3.12"
 dependencies = [
+    "fastapi>=0.168.4",
     "openai>=3.76.1",
+    "uvicorn>=0.58.0",
 ]
 
 [dependency-groups]
-dev = ["pytest", "pytest-xdist"]
+dev = [
+    "httpx>=0.29.0",
+    "pytest",
+    "pytest-xdist",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

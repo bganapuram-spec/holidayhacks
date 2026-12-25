@@ -10,6 +10,8 @@ from pathlib import Path
 
 from openai import OpenAI, OpenAIError
 
+from patchgate.events import Emit, silent
+
 # Credits per million tokens: input, cached input, output. 1 credit = $1.
 PRICES = {"glm-5.2": (1.40, 0.26, 4.40), "deepseek-v4.1-flash-1017": (0.30, 0.006, 1.20)}
 
@@ -175,7 +177,8 @@ def _cost(prices: tuple, usage) -> float:
     return ((usage.prompt_tokens - cached) * prices[0] + cached * prices[1] + usage.completion_tokens * prices[2]) / 1e6
 
 
-def run_agent(workspace: Path, issue_text: str, config: ModelConfig, limits: Limits, ledger: CreditLedger) -> AgentResult:
+def run_agent(workspace: Path, issue_text: str, config: ModelConfig, limits: Limits, ledger: CreditLedger,
+              emit: Emit = silent) -> AgentResult:
     prices = config.prices
     client = OpenAI(base_url=config.base_url, api_key=config.api_key, max_retries=config.max_retries, timeout=180,
                     http_client=config.http_client)
@@ -190,6 +193,7 @@ def run_agent(workspace: Path, issue_text: str, config: ModelConfig, limits: Lim
         if prices[2] and ledger.spent() + most > limits.credits:
             result.stop_reason, result.error = "infrastructure_error", "credit limit reached"
             break
+        emit("model_call", step=result.steps + 1)
         try:
             reply = client.chat.completions.create(model=config.model, messages=messages, tools=TOOLS,
                                                    max_tokens=limits.max_output_tokens)
@@ -198,12 +202,16 @@ def run_agent(workspace: Path, issue_text: str, config: ModelConfig, limits: Lim
             result.stop_reason, result.error = "infrastructure_error", str(e)
             break
         result.steps += 1
+        cost = 0
         if reply.usage:
             cost = _cost(prices, reply.usage)
             result.tokens += reply.usage.total_tokens
             result.credits += cost
             ledger.add(config.model, cost)
-        messages.append(message.model_dump(exclude_none=True))
+        saved = message.model_dump(exclude_none=True)
+        messages.append(saved)
+        emit("model_reply", step=result.steps, content=saved.get("content") or "", reasoning=saved.get("reasoning_content") or "",
+             tokens=reply.usage.total_tokens if reply.usage else 0, credits=cost)
         if not message.tool_calls:
             idle += 1
             if idle == 3:
@@ -213,11 +221,13 @@ def run_agent(workspace: Path, issue_text: str, config: ModelConfig, limits: Lim
         idle = 0
         for tool_call in message.tool_calls:
             name, arguments = tool_call.function.name, tool_call.function.arguments
+            emit("tool_call", step=result.steps, id=tool_call.id, name=name, arguments=arguments)
             if name == "submit":
                 result.submitted, result.stop_reason = True, "submitted"
                 result.summary, output = arguments, "Submitted."
             else:
                 output = tools.run(name, arguments)
+            emit("tool_result", id=tool_call.id, output=output)
             messages.append({"role": "tool", "tool_call_id": tool_call.id, "content": output})
     result.changed_files = sorted(tools.changed)
     return result

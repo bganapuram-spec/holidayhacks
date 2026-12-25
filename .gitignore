@@ -9,3 +9,5 @@ __pycache__/
 .swytchcode/**/*.lock
 .pytest_cache/
 runs/
+web/node_modules/
+web/dist/
