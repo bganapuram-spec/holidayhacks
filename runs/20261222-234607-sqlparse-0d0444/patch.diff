@@ -1,0 +1,67 @@
+diff --git a/CHANGELOG b/CHANGELOG
+index 44d5938..d91c90e 100644
+--- a/CHANGELOG
++++ b/CHANGELOG
+@@ -1,7 +1,12 @@
+ Development Version
+ -------------------
+ 
+-Nothing yet.
++* IMPORTANT: Dollar signs are now escaped in the `php` output format. PHP
++  evaluates text such as `$name` or `${expr}` inside double-quoted strings,
++  so SQL containing a dollar sign could be interpreted as code (or read out
++  variables) when the generated snippet runs. Dollar signs coming from the
++  SQL are now written as `\$`; the generated variable names (`$sql`,
++  `$sql2`, ...) are unaffected.
+ 
+ 
+ Release 0.6.0 (Aug 13, 2026)
+diff --git a/sqlparse/filters/output.py b/sqlparse/filters/output.py
+index d4e20f2..a286291 100644
+--- a/sqlparse/filters/output.py
++++ b/sqlparse/filters/output.py
+@@ -117,7 +117,15 @@ class OutputPHPFilter(OutputFilter):
+             # quote cannot break out of the generated string literal
+             # (GHSA-3496-9g83-7v6x).
+             else:
+-                token.value = token.value.replace('\\', '\\\\').replace('"', '\\"')
++                token.value = (
++                    token.value
++                    .replace('\\', '\\\\')
++                    .replace('"', '\\"')
++                    # Escape dollar signs so PHP does not interpolate the SQL
++                    # text as variables/expressions inside the double-quoted
++                    # string (e.g. ``$name`` or ``${expr}``).
++                    .replace('$', '\\$')
++                )
+ 
+             # Put the token
+             yield sql.Token(T.Text, token.value)
+diff --git a/tests/test_format.py b/tests/test_format.py
+index 9349506..c9fba14 100644
+--- a/tests/test_format.py
++++ b/tests/test_format.py
+@@ -705,6 +705,23 @@ class TestOutputFormat:
+         f = lambda sql: sqlparse.format(sql, output_format='php')
+         assert f(sql) == '$sql = "select \'\\\\foo\\\\\'";'
+ 
++    def test_php_escapes_dollar_signs(self):
++        # Dollar signs from the SQL must be escaped so PHP does not interpolate
++        # the SQL text as variables/expressions inside the double-quoted
++        # string (e.g. ``$name`` or ``${expr}``).
++        sql = "SELECT '${expr}'"
++        f = lambda sql: sqlparse.format(sql, output_format='php')
++        assert f(sql) == '$sql = "SELECT \'\\${expr}\'";'
++
++    def test_php_escapes_dollar_signs_with_multiple_statements(self):
++        # The generated variable names ($sql, $sql2) must keep working as PHP
++        # variables while dollar signs coming from the SQL are escaped.
++        sql = 'SELECT $a; SELECT $b'
++        f = lambda sql: sqlparse.format(sql, output_format='php')
++        assert f(sql) == '\n'.join([
++            '$sql = "SELECT \\$a;";',
++            '$sql2 = "SELECT \\$b";'])
++
+     def test_sql(self):
+         # "sql" is an allowed option but has no effect
+         sql = 'select * from foo;'

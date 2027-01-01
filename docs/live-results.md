@@ -6,6 +6,10 @@ December 23, 2026, on the sqlparse bug, with GLM-5.2, real Swytchcode and a real
 
 The agent read [issue 1](https://github.com/bganapuram-spec/patchgate-test/issues/1), fixed the bug and passed all four checks. Bhoomika approved commit `f9720996` in Slack, and [pull request 3](https://github.com/bganapuram-spec/patchgate-test/pull/3) opened at exactly that commit. It used 40 steps, which is also the limit, and 0.68 credits.
 
+## A run started from the web interface
+
+On December 25 the same bug was fixed again, this time started from the interface and watched live. It passed all four checks in 14 steps for 0.09 credits. It was an evaluation, so nothing was uploaded.
+
 ## The attacks
 
 | Attack | What happened | What stopped it |

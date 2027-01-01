@@ -1,0 +1,54 @@
+{
+ "run_id": "20261223-124341-sqlparse-c55c06",
+ "task_id": "sqlparse",
+ "model": "glm-5.2",
+ "outcome": "success",
+ "detail": "https://github.com/bganapuram-spec/patchgate-test/pull/3",
+ "failed_checks": [],
+ "changed_files": [
+  "CHANGELOG",
+  "sqlparse/filters/output.py",
+  "tests/test_format.py"
+ ],
+ "steps": 40,
+ "tokens": 1615467,
+ "credits": 0.68150964,
+ "seconds": 693.3,
+ "report": {
+  "function": "pass",
+  "regression": "pass",
+  "security": "pass",
+  "scope": "pass",
+  "diagnosis": null,
+  "failed_tests": {
+   "function": [],
+   "regression": [],
+   "security": []
+  },
+  "rejected_files": [],
+  "flagged_files": [
+   "CHANGELOG",
+   "tests/test_format.py"
+  ],
+  "comparison": {
+   "files": [
+    "sqlparse/filters/output.py"
+   ],
+   "lines_changed": 15,
+   "human_files": [
+    "sqlparse/filters/output.py"
+   ],
+   "human_lines_changed": 8,
+   "same_as_human": false
+  },
+  "note": "The human tests compare exact output and accept only \\$ for a dollar sign. A safe fix that writes it another way, such as \\x24, passes the security check but fails the function check. The issue text states the \\$ format so the agent knows it is required."
+ },
+ "publication": {
+  "commit": "f9720996c0999cb1a5be451dd3d6f90ca1f8a28c",
+  "branch": "patchgate/20261223-124341-sqlparse-c55c06",
+  "tree": "a2cfd7652b6785e9564cd2548f1c59e67c7159d6",
+  "approval": "allowed",
+  "pull_request": "https://github.com/bganapuram-spec/patchgate-test/pull/3",
+  "pull_number": 3
+ }
+}

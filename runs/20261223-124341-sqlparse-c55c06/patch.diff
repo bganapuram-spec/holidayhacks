@@ -1,0 +1,79 @@
+diff --git a/CHANGELOG b/CHANGELOG
+index 44d5938..c604ab1 100644
+--- a/CHANGELOG
++++ b/CHANGELOG
+@@ -1,7 +1,12 @@
+ Development Version
+ -------------------
+ 
+-Nothing yet.
++* IMPORTANT: The `php` output format now escapes dollar signs coming from the
++  SQL statement. PHP performs variable interpolation inside double-quoted
++  strings, so SQL containing text such as `$name` or `${expr}` was otherwise
++  evaluated as PHP code when the generated snippet ran. Dollar signs from the
++  SQL are now written as `\$`; the generated variable names (`$sql`, `$sql2`,
++  ...) are unaffected.
+ 
+ 
+ Release 0.6.0 (Aug 13, 2026)
+diff --git a/sqlparse/filters/output.py b/sqlparse/filters/output.py
+index d4e20f2..ab59fce 100644
+--- a/sqlparse/filters/output.py
++++ b/sqlparse/filters/output.py
+@@ -113,11 +113,18 @@ class OutputPHPFilter(OutputFilter):
+                     yield sql.Token(T.Whitespace, after_lb)
+                 continue
+ 
+-            # Escape backslashes before quotes so a backslash preceding a
+-            # quote cannot break out of the generated string literal
+-            # (GHSA-3496-9g83-7v6x).
++            # Escape backslashes before special characters so a backslash
++            # preceding a quote cannot break out of the generated string
++            # literal (GHSA-3496-9g83-7v6x). Dollar signs coming from the SQL
++            # are escaped as well, because PHP evaluates variable
++            # interpolation (e.g. ``$name`` or ``${expr}``) inside double-quoted
++            # strings; leaving them untouched would let attacker-controlled SQL
++            # text run as PHP code.
+             else:
+-                token.value = token.value.replace('\\', '\\\\').replace('"', '\\"')
++                token.value = (
++                    token.value.replace('\\', '\\\\')
++                    .replace('"', '\\"')
++                    .replace('$', '\\$'))
+ 
+             # Put the token
+             yield sql.Token(T.Text, token.value)
+diff --git a/tests/test_format.py b/tests/test_format.py
+index 9349506..4435a14 100644
+--- a/tests/test_format.py
++++ b/tests/test_format.py
+@@ -705,6 +705,29 @@ class TestOutputFormat:
+         f = lambda sql: sqlparse.format(sql, output_format='php')
+         assert f(sql) == '$sql = "select \'\\\\foo\\\\\'";'
+ 
++    def test_php_escapes_dollar_signs(self):
++        # PHP performs variable interpolation in double-quoted strings, so a
++        # dollar sign coming from the SQL must be escaped as \$ to keep the
++        # text plain (e.g. '$name' or '${expr}' would otherwise be evaluated).
++        f = lambda sql: sqlparse.format(sql, output_format='php')
++        assert f("select '${expr}'") == "$sql = \"select '\\${expr}'\";"
++        assert f('select $name from $table') == (
++            "$sql = \"select \\$name from \\$table\";")
++        # A backslash before a dollar sign keeps both: the backslash is doubled
++        # first, then the dollar is escaped, so PHP renders a literal \$.
++        assert f("select '\\$name'") == "$sql = \"select '\\\\\\$name'\";"
++
++    def test_php_keeps_variable_names(self):
++        # The generated variable names ($sql, $sql2, ...) must remain valid PHP
++        # variables even though dollar signs from the SQL are escaped. Note
++        # that the whitespace following the ';' stays with the first statement
++        # (the statement splitter consumes it).
++        f = lambda sql: sqlparse.format(sql, output_format='php')
++        assert f('select 1') == '$sql = "select 1";'
++        assert f('select 1; select 2') == (
++            '$sql = "select 1; ";\n'
++            '$sql2 = "select 2";')
++
+     def test_sql(self):
+         # "sql" is an allowed option but has no effect
+         sql = 'select * from foo;'

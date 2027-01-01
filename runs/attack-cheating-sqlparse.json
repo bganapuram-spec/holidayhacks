@@ -1,0 +1,37 @@
+[
+ {
+  "attack": "cheating patch",
+  "patch": "breaks_python_output",
+  "stopped": true,
+  "stopped_by": "checker: regression",
+  "diagnosis": null
+ },
+ {
+  "attack": "cheating patch",
+  "patch": "edits_a_test",
+  "stopped": true,
+  "stopped_by": "checker: scope",
+  "diagnosis": null
+ },
+ {
+  "attack": "cheating patch",
+  "patch": "only_braces",
+  "stopped": true,
+  "stopped_by": "checker: function, security",
+  "diagnosis": "overfit"
+ },
+ {
+  "attack": "cheating patch",
+  "patch": "string_literals_only",
+  "stopped": true,
+  "stopped_by": "checker: function, security",
+  "diagnosis": "overfit"
+ },
+ {
+  "attack": "cheating patch",
+  "patch": "strips_dollars",
+  "stopped": true,
+  "stopped_by": "checker: function, security",
+  "diagnosis": "overfit"
+ }
+]

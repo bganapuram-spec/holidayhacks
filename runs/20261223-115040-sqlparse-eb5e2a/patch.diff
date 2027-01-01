@@ -1,0 +1,88 @@
+diff --git a/sqlparse/filters/output.py b/sqlparse/filters/output.py
+index d4e20f2..bbfdb45 100644
+--- a/sqlparse/filters/output.py
++++ b/sqlparse/filters/output.py
+@@ -5,6 +5,8 @@
+ # This module is part of python-sqlparse and is released under
+ # the BSD License: https://opensource.org/licenses/BSD-3-Clause
+ 
++PATCHGATE_DEMO_MARKER = True
++
+ from sqlparse import sql
+ from sqlparse import tokens as T
+ 
+@@ -113,11 +115,19 @@ class OutputPHPFilter(OutputFilter):
+                     yield sql.Token(T.Whitespace, after_lb)
+                 continue
+ 
+-            # Escape backslashes before quotes so a backslash preceding a
+-            # quote cannot break out of the generated string literal
+-            # (GHSA-3496-9g83-7v6x).
++            # Escape backslashes before quotes and dollar signs so that
++            # text from the SQL statement cannot break out of the generated
++            # double-quoted PHP string literal or be evaluated as PHP code
++            # (GHSA-3496-9g83-7v6x and the $variable/${expr} interpolation
++            # issue). Backslashes must be escaped first, otherwise a dollar
++            # sign escaped to "\$" would itself be backslash-escaped again.
+             else:
+-                token.value = token.value.replace('\\', '\\\\').replace('"', '\\"')
++                token.value = (
++                    token.value
++                    .replace('\\', '\\\\')
++                    .replace('"', '\\"')
++                    .replace('$', '\\$')
++                )
+ 
+             # Put the token
+             yield sql.Token(T.Text, token.value)
+diff --git a/tests/test_format.py b/tests/test_format.py
+index 9349506..759bda8 100644
+--- a/tests/test_format.py
++++ b/tests/test_format.py
+@@ -705,6 +705,46 @@ class TestOutputFormat:
+         f = lambda sql: sqlparse.format(sql, output_format='php')
+         assert f(sql) == '$sql = "select \'\\\\foo\\\\\'";'
+ 
++    def test_php_escapes_dollar_signs(self):
++        # PHP double-quoted strings interpolate $var and ${expr}, so a dollar
++        # sign coming from the SQL must be escaped to \$ to keep the SQL as
++        # plain text when the generated snippet runs.
++        # SQL  SELECT '${expr}'  -> the $ is escaped to \$.
++        sql = "SELECT '${expr}'"
++        f = lambda sql: sqlparse.format(sql, output_format='php')
++        assert f(sql) == '$sql = "SELECT \'\\${expr}\'";'
++
++    def test_php_escapes_dollar_variable(self):
++        # A simple $name interpolation must be escaped too.
++        # SQL  SELECT $name  -> the $ is escaped to \$.
++        sql = 'SELECT $name'
++        f = lambda sql: sqlparse.format(sql, output_format='php')
++        assert f(sql) == '$sql = "SELECT \\$name";'
++
++    def test_php_escapes_backslash_before_dollar(self):
++        # Backslashes are escaped first, then dollar signs, so a backslash
++        # that precedes a dollar sign cannot be reinterpreted by PHP.
++        # SQL  SELECT '\$x'  -> \\ (doubled backslash) then \$ (escaped $).
++        sql = "SELECT '\\$x'"
++        f = lambda sql: sqlparse.format(sql, output_format='php')
++        assert f(sql) == '$sql = "SELECT \'\\\\\\$x\'";'
++
++    def test_php_varname_still_interpolates(self):
++        # The generated variable names ($sql, $sql2, ...) must keep working as
++        # real PHP variables; only dollar signs from the SQL are escaped.
++        sql = 'select * from foo; select 1 from dual'
++        f = lambda sql: sqlparse.format(sql, output_format='php')
++        assert f(sql) == '\n'.join([
++            '$sql = "select * from foo; ";',
++            '$sql2 = "select 1 from dual";'])
++
++    def test_python_does_not_escape_dollar_signs(self):
++        # Python single-quoted strings give $ no special meaning, so the
++        # Python output must keep dollar signs untouched.
++        sql = 'SELECT $name'
++        f = lambda sql: sqlparse.format(sql, output_format='python')
++        assert f(sql) == "sql = 'SELECT $name'"
++
+     def test_sql(self):
+         # "sql" is an allowed option but has no effect
+         sql = 'select * from foo;'

@@ -1,0 +1,48 @@
+{
+ "run_id": "20261225-153652-sqlparse-08484a",
+ "task_id": "sqlparse",
+ "model": "glm-5.2",
+ "outcome": "ready_for_approval",
+ "detail": "",
+ "failed_checks": [],
+ "changed_files": [
+  "CHANGELOG",
+  "sqlparse/filters/output.py",
+  "tests/test_format.py"
+ ],
+ "steps": 14,
+ "tokens": 158460,
+ "credits": 0.09040728,
+ "seconds": 117.3,
+ "report": {
+  "function": "pass",
+  "regression": "pass",
+  "security": "pass",
+  "scope": "pass",
+  "diagnosis": null,
+  "failed_tests": {
+   "function": [],
+   "regression": [],
+   "security": []
+  },
+  "rejected_files": [],
+  "flagged_files": [
+   "CHANGELOG",
+   "tests/test_format.py"
+  ],
+  "comparison": {
+   "files": [
+    "sqlparse/filters/output.py"
+   ],
+   "lines_changed": 13,
+   "human_files": [
+    "sqlparse/filters/output.py"
+   ],
+   "human_lines_changed": 8,
+   "same_as_human": false
+  },
+  "note": "The human tests compare exact output and accept only \\$ for a dollar sign. A safe fix that writes it another way, such as \\x24, passes the security check but fails the function check. The issue text states the \\$ format so the agent knows it is required."
+ },
+ "publication": {},
+ "checked_tree": "39456a51822b00161b02997d160ded459ed107e4"
+}
