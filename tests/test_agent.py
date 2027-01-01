@@ -136,6 +136,7 @@ def test_reference_never_sent(tmp_path, ledger, monkeypatch):
     """Mark every private file, let the agent read everything it can reach, and look for the mark."""
     import shutil
     shutil.copytree(tasks.ROOT / "tasks", tmp_path / "root/tasks")
+    (tasks.ROOT / ".cache").mkdir(exist_ok=True)
     (tmp_path / "root/.cache").symlink_to(tasks.ROOT / ".cache")
     private = [p for p in (tmp_path / "root/tasks/sqlparse/private").rglob("*") if p.is_file()]
     for p in private:

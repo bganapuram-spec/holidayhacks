@@ -1,7 +1,11 @@
 import json
+import subprocess
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 
 import pytest
 
+from patchgate import tasks
 from patchgate.tasks import ROOT, load_task, prepare_workspace
 
 TASK_IDS = sorted(p.name for p in (ROOT / "tasks").iterdir() if p.is_dir())
@@ -36,3 +40,18 @@ def test_unknown_task_is_rejected():
     for bad in ("nope", "../tasks/sqlparse"):
         with pytest.raises(ValueError):
             load_task(bad)
+
+
+def test_first_download_can_start_several_times_at_once(tmp_path, monkeypatch):
+    source = tmp_path / "source"
+    source.mkdir()
+    (source / "a.py").write_text("x = 1\n")
+    for args in (["init", "-q"], ["add", "."], ["-c", "user.name=x", "-c", "user.email=x@example.invalid", "commit", "-qm", "x"]):
+        subprocess.run(["git", "-C", str(source), *args], check=True)
+    sha = subprocess.run(["git", "-C", str(source), "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
+    task = replace(load_task("sqlparse"), repo_url=str(source), base_sha=sha)
+    monkeypatch.setattr(tasks, "ROOT", tmp_path / "root")
+    with ThreadPoolExecutor(8) as pool:
+        made = list(pool.map(lambda i: prepare_workspace(task, tmp_path / f"ws{i}"), range(8)))
+    assert all((ws / "a.py").exists() for ws in made)
+    assert [p.name for p in (tmp_path / "root/.cache/upstream").iterdir()] == ["sqlparse"]
